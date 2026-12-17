@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KEFI BUILDEX CRM</title>
+<meta name="claude:search" content="Simple showroom CRM for KEFI BUILDEX, a tile and sanitaryware showroom. Add customers, log visits, record product enquiries with several items, schedule follow-ups and open WhatsApp messages. Navy and white mobile-first look. Data stays in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+:root{--bg:#f1f3f6;--card:#fff;--ink:#14213d;--mut:#667085;--line:#dfe3ea;--navy:#14213d;--on:#fff;--ok:#1b7f4b;--bad:#b42318;--warn:#b54708;--yl:#b07d00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1424;--card:#16203a;--ink:#eef1f7;--mut:#9aa6bf;--line:#2a3658;--navy:#233361;--ok:#4cc38a;--bad:#ff8a80;--warn:#f6b45c;--yl:#f5c542}}
+:root[data-theme="dark"]{--bg:#0d1424;--card:#16203a;--ink:#eef1f7;--mut:#9aa6bf;--line:#2a3658;--navy:#233361;--ok:#4cc38a;--bad:#ff8a80;--warn:#f6b45c;--yl:#f5c542}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+header{background:var(--navy);color:#fff;padding:14px 16px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+header b{font-size:17px;letter-spacing:.3px}header span{display:block;font-size:12px;opacity:.75}
+main{max-width:720px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat b{font-size:26px;display:block}.stat small{color:var(--mut)}
+h2{font-size:16px;margin:16px 0 8px}h3{font-size:15px;margin:0 0 4px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.mut{color:var(--mut);font-size:13px}.bad{color:var(--bad)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+button,.btn{font:inherit;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}button.wa{background:#1b7f4b;border-color:#1b7f4b}button.del{background:transparent;color:var(--bad);border-color:var(--bad)}
+button.sm{padding:5px 10px;font-size:13px}
+input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);margin:3px 0 9px}
+label{font-size:13px;color:var(--mut)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;border:1px solid var(--line);font-size:12px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+nav button{flex:1;background:none;border:0;color:var(--mut);border-radius:0;padding:12px 4px;font-size:13px}
+nav button.on{color:var(--ink);font-weight:700;box-shadow:inset 0 3px 0 var(--navy)}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#sheet.show{display:flex}
+#box{background:var(--card);width:100%;max-width:720px;max-height:92%;overflow:auto;border-radius:14px 14px 0 0;padding:16px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#14213d;color:#fff;padding:9px 16px;border-radius:8px;display:none;z-index:12;max-width:90%}
+.item{border:1px dashed var(--line);border-radius:8px;padding:8px;margin-bottom:8px}
+.tag.s-Success{background:rgba(27,127,75,.15);color:var(--ok);border-color:var(--ok)}.tag.s-Pending{background:rgba(224,170,0,.2);color:var(--yl);border-color:var(--yl)}.tag.s-Left{background:rgba(180,35,24,.14);color:var(--bad);border-color:var(--bad)}.yl{color:var(--yl)}
+.empty{text-align:center;color:var(--mut);padding:22px 8px}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header><div class="row"><div><b>KEFI BUILDEX CRM</b><span>Moodal, Kuttippuram</span></div><div id="who" style="text-align:right;font-size:13px"></div></div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="sheet"><div id="box"></div></div>
+<div id="toast"></div>
+<script>
+var KEY='kefi_crm_v3',CATS=['Floor Tiles','Wall Tiles','Paving Tiles','Marbles','Granites','Bath Fittings','Sanitary Ware','Tile Adhesive','Waterproofing','Tile Epoxy & Grout','Flooring Accessories','Other'];
+var STAT=['Pending','Success','Left'];
+var TYPES=['Architect/Engineer','Builder/Contractor','Home Owner','Dealer','Other'],SRC=['Walk-in','Referral','Facebook/Instagram','Google','Existing Customer','Other'];
+var S={customers:[],staff:''},V={n:'home',id:null,q:''};
+if(!S.users)S.users=[];var U=null;
+S.customers.forEach(function(c){c.enq.forEach(function(e){if(e.status==='Order Confirmed')e.status='Success';else if(e.status==='Lost / Not Interested')e.status='Left';else if(e.status!=='Success'&&e.status!=='Left')e.status='Pending'})});
+function isOwner(){return !!U&&U.role==='Owner'}
+function mine(){return isOwner()?S.customers:S.customers.filter(function(c){return c.by===U.id||c.enq.some(function(e){return e.aid===U.id})})}
+function venq(c){return isOwner()||c.by===U.id?c.enq:c.enq.filter(function(e){return e.aid===U.id})}
+function sha(s){return crypto.subtle.digest('SHA-256',new TextEncoder().encode('kefi|'+s)).then(function(h){return[].slice.call(new Uint8Array(h)).map(function(x){return('0'+x.toString(16)).slice(-2)}).join('')})}
+function uname(id){var u=S.users.filter(function(x){return x.id===id})[0];return u?u.name:''}
+function logout(){U=null;try{sessionStorage.removeItem('kefi_s')}catch(e){}go('home')}
+function assignSel(v){if(!isOwner())return'<input type="hidden" id="aid" value="'+esc(v||U.id)+'">';return'<label>Assigned to</label><select id="aid">'+S.users.filter(function(u){return u.active!==false}).map(function(u){return'<option value="'+u.id+'"'+(u.id===v?' selected':'')+'>'+esc(u.name)+' ('+u.role+')</option>'}).join('')+'</select>'}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save in this browser')}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function today(){return new Date().toLocaleDateString('en-CA')}
+function plus(n){var d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')}
+function fd(s){if(!s)return'';var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+function norm(m){var d=String(m||'').replace(/\D/g,'');if(d.length>10&&d.indexOf('91')===0)d=d.slice(2);return d.replace(/^0+/,'').slice(-10)}
+function g(id){var e=document.getElementById(id);return e?e.value.trim():''}
+function toast(t){var e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2600)}
+function sheet(h){document.getElementById('box').innerHTML=h;document.getElementById('sheet').className='show'}
+function closeSheet(){LOCK=false;document.getElementById('sheet').className=''}
+function cust(id){return S.customers.filter(function(c){return c.id===id})[0]}
+function opts(a,v){return a.map(function(x){return'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
+function open_(e){return e.status!=='Success'&&e.status!=='Left'}
+function fus(all){var r=[];(all||!U?S.customers:mine()).forEach(function(c){(all||!U?c.enq:venq(c)).forEach(function(e){if(e.next&&open_(e))r.push({c:c,e:e})})});r.sort(function(a,b){return a.e.next<b.e.next?-1:1});var seen={};return r.filter(function(x){if(seen[x.c.id])return false;seen[x.c.id]=1;return true})}
+function go(n,id){V.n=n;V.id=id||null;render();window.scrollTo(0,0)}
+
+function render(){
+  document.getElementById('who').innerHTML=U?'<u onclick="profSheet()" style="cursor:pointer">'+esc(U.name)+'</u> ('+U.role+') <button class="ghost sm" style="color:#fff;border-color:#fff;margin-left:6px" onclick="logout()">Check Out</button>':'';
+  document.getElementById('nav').style.display=U?'flex':'none';
+  if(!U){document.getElementById('app').innerHTML=vPublic();return}
+  var tabs=[['home','Home'],['cust','Customers'],['fu','Follow-ups'],['more','More']];
+  document.getElementById('nav').innerHTML=tabs.map(function(t){var on=V.n===t[0]||(V.n==='profile'&&t[0]==='cust');return'<button class="'+(on?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>'}).join('');
+  var a=document.getElementById('app');
+  a.innerHTML=({home:vHome,cust:vCust,profile:vProfile,fu:vFu,more:vMore})[V.n]();
+}
+
+function vHomeOld(){
+  var t=today(),f=fus(),vis=0,enq=0;
+  mine().forEach(function(c){enq+=venq(c).length;c.visits.forEach(function(v){if(v.d===t)vis++})});
+  var od=f.filter(function(x){return x.e.next<t}).length,td=f.filter(function(x){return x.e.next===t}).length;
+  var h='<div class="stats"><div class="stat"><b>'+mine().length+'</b><small>Total customers</small></div><div class="stat"><b>'+vis+'</b><small>Visits today</small></div><div class="stat"><b>'+enq+'</b><small>Total enquiries</small></div><div class="stat"><b class="'+(od?'bad':'')+'">'+od+'</b><small>Overdue follow-ups ('+td+' today)</small></div></div>';
+  h+='<div class="row" style="gap:8px;margin-bottom:6px"><button style="flex:1" onclick="addCust()">+ Add customer</button><button class="ghost" style="flex:1" onclick="go(\'fu\')">Follow-ups</button></div>';
+  if(!isOwner())h+=my30();h+=staffSum();if(isOwner())h+=daySum();h+='<h2>Today and overdue</h2>';
+  var l=f.filter(function(x){return x.e.next<=t});
+  h+=l.length?l.map(fuCard).join(''):'<div class="empty">No follow-ups due today.</div>';
+  h+='<h2>Recent customers</h2>';
+  var r=mine().slice().sort(function(a,b){return a.created<b.created?1:-1}).slice(0,5);
+  h+=r.length?r.map(cCard).join(''):'<div class="empty">No customers yet. Tap Add customer to start.</div>';
+  return h;
+}
+function cCardOld(c){return'<div class="card" onclick="go(\'profile\',\''+c.id+'\')" style="cursor:pointer"><div class="row"><h3>'+esc(c.name)+'</h3><span class="mut">'+esc(c.mobile)+'</span></div><div class="mut">'+esc(c.loc)+(c.type?' · '+esc(c.type):'')+' · '+c.visits.length+' visit(s), '+c.enq.length+' enquiry(s)</div></div>'}
+function vCust(){
+  var q=V.q.toLowerCase(),l=S.customers.filter(function(c){return !q||(c.name+' '+c.mobile+' '+c.loc).toLowerCase().indexOf(q)>-1});
+  l.sort(function(a,b){return a.name.toLowerCase()<b.name.toLowerCase()?-1:1});
+  return'<div class="row" style="gap:8px"><input placeholder="Search name, mobile, place" value="'+esc(V.q)+'" oninput="V.q=this.value;document.getElementById(\'cl\').innerHTML=listC()" style="margin:0"><button onclick="addCust()" style="white-space:nowrap">+ Add</button></div>'+cfChips()+'<div id="cl" style="margin-top:10px">'+listC()+'</div>';
+}
+function listC(){var q=V.q.toLowerCase(),l=mine().filter(function(c){return !V.cf||cStat(c)===V.cf}).filter(function(c){return !q||(c.name+' '+c.mobile+' '+c.loc).toLowerCase().indexOf(q)>-1});l.sort(function(a,b){return a.name.toLowerCase()<b.name.toLowerCase()?-1:1});return l.length?l.map(cCard).join(''):'<div class="empty">No customers found.</div>'}
+
+function addCust(){
+  sheet('<h3>New customer</h3><label>Name *</label><input id="n"><div class="g2"><div><label>Mobile *</label><input id="m" type="tel" inputmode="numeric"></div><div><label>WhatsApp (if different)</label><input id="w" type="tel" inputmode="numeric"></div></div><div class="g2"><div><label>Place</label><input id="l"></div><div><label>Project location</label><input id="p"></div></div><div class="g2"><div><label>Customer type</label><select id="t">'+opts(TYPES)+'</select></div><div><label>Source</label><select id="s">'+opts(SRC)+'</select></div></div><label>Notes</label><textarea id="no" rows="2"></textarea><h3 style="margin-top:6px">Enquiry status</h3>'+legend()+'<div class="g2"><div><label>Status</label><select id="cs" onchange="cst(this.value)">'+stOpts()+'</select></div><div><label>Interested in</label><select id="cc">'+opts(CATS)+'</select></div></div><div id="cp"><label>Next follow-up date</label><input id="cn" type="date" value="'+plus(1)+'"></div><div id="cl" style="display:none"><div class="g2"><div><label>Follow-ups done (min 2)</label><input id="cf" type="number" min="2" value="2"></div><div><label>Reason for Left *</label><select id="lr2">'+opts(REAS)+'</select></div></div><input id="ln2" placeholder="Note (optional)"></div><label>Remarks</label><input id="cx"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveCust()">Save customer</button></div>');
+}
+function saveCust(){
+  var n=g('n'),m=norm(g('m'));
+  if(!n)return toast('Enter the name');
+  if(m.length!==10)return toast('Enter a valid 10 digit mobile number');
+  var sv=g('cs')||'Pending';if(sv==='Left'&&(+g('cf')||0)<2)return toast('Left needs at least 2 follow-ups done');
+  var ex=S.customers.filter(function(c){return norm(c.mobile)===m})[0];
+  if(ex){if(!isOwner()&&ex.by!==U.id&&!ex.enq.some(function(e){return e.aid===U.id}))return toast('This mobile is already registered by '+(uname(ex.by)||'another user')+'. Ask the owner.');ex.visits.push({d:today(),note:'Visited again',by:U.name});addEnq(ex);save();closeSheet();toast('Already registered. New visit added.');go('profile',ex.id);return shareSheet(ex,ex.enq[ex.enq.length-1],'Customer visited again')}
+  var w=norm(g('w'));
+  var c={id:uid(),name:n,mobile:m,wa:w&&w!==m?w:'',loc:g('l'),proj:g('p'),type:g('t'),src:g('s'),notes:g('no'),created:new Date().toISOString(),by:U.id,visits:[{d:today(),note:'First visit',by:U.name}],enq:[]};
+  S.customers.push(c);addEnq(c);save();closeSheet();toast('Customer saved');go('profile',c.id);shareSheet(c,c.enq[c.enq.length-1],'New customer');
+}
+function waNum(c){return'91'+norm(c.wa||c.mobile)}
+function vProfile(){
+  var c=cust(V.id);if(!c)return'<div class="empty">Customer not found.</div>';
+  var h='<button class="ghost sm" onclick="go(\'cust\')">Back</button><div class="card" style="margin-top:8px"><div class="row"><h3>'+esc(c.name)+'</h3><button class="ghost sm" onclick="editCust()">Edit</button></div><div>'+esc(c.mobile)+(c.wa?' · WhatsApp '+esc(c.wa):'')+'</div><div class="mut">'+esc([c.loc,c.type,c.src].filter(Boolean).join(' · '))+'</div>'+(c.proj?'<div class="mut">Project: '+esc(c.proj)+'</div>':'')+(c.notes?'<div style="margin-top:6px;padding:6px 8px;border-left:3px solid var(--line)"><b>Notes:</b> '+esc(c.notes)+'</div>':'')+'<div class="row" style="margin-top:8px;justify-content:flex-start"><a class="btn sm" href="tel:+'+waNum(c)+'">Call</a><button class="wa sm" onclick="waSheet(\''+c.id+'\',\'\')">WhatsApp</button><button class="ghost sm" onclick="shareLast(\''+c.id+'\')">Share to group</button></div></div>';
+  h+='<div class="row" style="gap:8px"><button style="flex:1" onclick="newEnq(\''+c.id+'\')">+ New enquiry</button><button class="ghost" style="flex:1" onclick="addVisit(\''+c.id+'\')">+ Log visit</button></div>';
+  h+=cSum(c)+'<h2>Enquiries</h2>'+(venq(c).length?venq(c).slice().reverse().map(function(e){return enqCard(c,e)}).join(''):'<div class="empty">No enquiries yet.</div>');
+  h+='<h2>Visits</h2>'+c.visits.slice().reverse().map(function(v){return'<div class="card"><b>'+fd(v.d)+'</b> <span class="mut">'+esc(v.note||'')+(v.by?' · '+esc(v.by):'')+'</span></div>'}).join('');
+  if(isOwner())h+='<div style="margin:20px 0"><button class="del sm" onclick="askDel(\''+c.id+'\')">Delete customer</button></div>';
+  return h;
+}
+function enqCard(c,e){
+  var its=e.items.map(function(i){return'<div class="mut">• '+esc(i.cat)+(i.prod?' - '+esc(i.prod):'')+(i.brand?' ('+esc(i.brand)+')':'')+(i.size?' '+esc(i.size):'')+(i.fin?' '+esc(i.fin):'')+(i.qty?' · '+esc(i.qty)+' '+esc(i.unit):'')+(i.exp?' · exp ₹'+esc(i.exp):'')+(i.quo?' · quoted ₹'+esc(i.quo):'')+'</div>'}).join('');
+  var lg=(e.log||[]).map(function(l){return'<div class="mut">'+fd(l.d)+' · '+esc(l.type)+(l.rem?': '+esc(l.rem):'')+'</div>'}).join('');
+  return'<div class="card"><div class="row">'+stTag(e.status)+'<span class="mut">'+fd(e.d)+(e.by?' · '+esc(e.by):'')+'</span></div><div style="margin-top:6px">'+its+'</div>'+(e.status==='Left'&&e.lreason?'<div class="bad">Left after '+(e.lcount||0)+' follow-up(s): '+esc(e.lreason)+'</div>':'')+(e.remarks?'<div class="mut">Need: '+esc(e.remarks)+'</div>':'')+(e.next&&open_(e)?'<div class="'+(e.next<today()?'bad':'warn')+'">Next follow-up: '+fd(e.next)+'</div>':'')+(lg?'<div style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px">'+lg+'</div>':'')+'<div class="row" style="margin-top:8px;justify-content:flex-start;flex-wrap:wrap"><button class="ghost sm" onclick="editEnq(\''+c.id+'\',\''+e.id+'\')">Edit</button></div></div>';
+}
+function editCust(){
+  var c=cust(V.id);
+  sheet('<h3>Edit customer</h3><label>Name</label><input id="n" value="'+esc(c.name)+'"><div class="g2"><div><label>Mobile</label><input id="m" value="'+esc(c.mobile)+'" type="tel"></div><div><label>WhatsApp</label><input id="w" value="'+esc(c.wa)+'" type="tel"></div></div><div class="g2"><div><label>Place</label><input id="l" value="'+esc(c.loc)+'"></div><div><label>Project location</label><input id="p" value="'+esc(c.proj)+'"></div></div><div class="g2"><div><label>Type</label><select id="t">'+opts(TYPES,c.type)+'</select></div><div><label>Source</label><select id="s">'+opts(SRC,c.src)+'</select></div></div><label>Notes</label><textarea id="no" rows="2">'+esc(c.notes)+'</textarea><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="updCust()">Save</button></div>');
+}
+function updCust(){
+  var c=cust(V.id),n=g('n'),m=norm(g('m'));
+  if(!n||m.length!==10)return toast('Name and 10 digit mobile needed');
+  if(S.customers.some(function(x){return x.id!==c.id&&norm(x.mobile)===m}))return toast('Another customer has this mobile number');
+  var w=norm(g('w'));c.name=n;c.mobile=m;c.wa=w&&w!==m?w:'';c.loc=g('l');c.proj=g('p');c.type=g('t');c.src=g('s');c.notes=g('no');save();closeSheet();render();toast('Saved');
+}
+function askDel(id){sheet('<h3>Delete this customer?</h3><p class="mut">All visits and enquiries of this customer will be removed. This cannot be undone.</p><div class="row"><button class="ghost" onclick="closeSheet()">Keep</button><button class="del" onclick="doDel(\''+id+'\')">Delete</button></div>')}
+function doDel(id){S.customers=S.customers.filter(function(c){return c.id!==id});save();closeSheet();toast('Customer deleted');go('cust')}
+function addVisit(id){sheet('<h3>Log showroom visit</h3><label>Date</label><input id="d" type="date" value="'+today()+'"><label>Notes</label><textarea id="no" rows="2"></textarea><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveVisit(\''+id+'\')">Save visit</button></div>')}
+function saveVisit(id){cust(id).visits.push({d:g('d')||today(),note:g('no'),by:U.name});save();closeSheet();render();toast('Visit added')}
+
+function itemRow(i){i=i||{};return'<div class="item"><div class="g2"><div><label>Category</label><select class="cat">'+opts(CATS,i.cat)+'</select></div><div><label>Product name</label><input class="prod" value="'+esc(i.prod)+'"></div></div><div class="g2"><div><label>Brand</label><input class="brand" value="'+esc(i.brand)+'"></div><div><label>Size</label><input class="size" value="'+esc(i.size)+'" placeholder="600x600"></div></div><div class="g2"><div><label>Finish</label><input class="fin" value="'+esc(i.fin)+'"></div><div><label>Quantity / Unit</label><div class="row" style="gap:4px"><input class="qty" type="number" value="'+esc(i.qty)+'"><select class="unit" style="width:90px">'+opts(['sq.ft','box','piece','kg','bag','set'],i.unit)+'</select></div></div></div><div class="g2"><div><label>Expected price</label><input class="exp" type="number" value="'+esc(i.exp)+'"></div><div><label>Quoted price</label><input class="quo" type="number" value="'+esc(i.quo)+'"></div></div><button class="del sm" onclick="this.parentNode.remove()">Remove item</button></div>'}
+function readItems(){return[].slice.call(document.querySelectorAll('#items .item')).map(function(r){var f=function(c){return r.querySelector('.'+c).value.trim()};return{cat:f('cat'),prod:f('prod'),brand:f('brand'),size:f('size'),fin:f('fin'),qty:f('qty'),unit:f('unit'),exp:f('exp'),quo:f('quo')}})}
+function addItem(){document.getElementById('items').insertAdjacentHTML('beforeend',itemRow())}
+function newEnqOld(id){
+  sheet('<h3>New enquiry</h3><div id="items">'+itemRow()+'</div><button class="ghost sm" onclick="addItem()">+ Add another product</button><div style="height:10px"></div><div class="g2"><div><label>Status</label><select id="st">'+stOpts()+'</select></div><div><label>Next follow-up</label><input id="nx" type="date" value="'+plus(1)+'"></div></div>'+assignSel(U.id)+'<label>Remarks</label><textarea id="rm" rows="2"></textarea><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveEnq(\''+id+'\')">Save enquiry</button></div>');
+}
+function saveEnqOld(id,eid){
+  var items=readItems();if(!items.length)return toast('Add at least one product');
+  var c=cust(id),aid=g('aid')||U.id,by=uname(aid);if(!eid&&g('st')==='Left')return toast('Left needs at least 2 follow-ups first');
+  if(eid){var e=c.enq.filter(function(x){return x.id===eid})[0];if(g('st')==='Left'&&e.status!==g('st')&&(e.log||[]).length<2)return toast('Left needs at least 2 follow-ups first');if(g('st')==='Left'&&e.status!=='Left'){e.lcount=(e.log||[]).length;e.lreason=g('lr')+(g('ln')?' - '+g('ln'):'')}else if(g('st')!=='Left'){e.lcount='';e.lreason=''}e.items=items;e.status=g('st');if(open_(e))e.cd='';else if(!e.cd)e.cd=today();e.next=g('nx');e.by=by;e.aid=aid;e.remarks=g('rm')}
+  else c.enq.push({id:uid(),d:today(),status:g('st'),by:by,aid:aid,remarks:g('rm'),items:items,next:g('nx'),log:[]});
+  save();closeSheet();render();toast('Enquiry saved');
+}
+function editEnqOld(id,eid){
+  var e=cust(id).enq.filter(function(x){return x.id===eid})[0];
+  sheet('<h3>Edit enquiry</h3><div id="items">'+e.items.map(itemRow).join('')+'</div><button class="ghost sm" onclick="addItem()">+ Add another product</button><div style="height:10px"></div><div class="g2"><div><label>Status</label><select id="st" onchange="lxt(this.value)">'+stOpts(e.status)+'</select></div><div><label>Next follow-up</label><input id="nx" type="date" value="'+esc(e.next)+'"></div></div>'+assignSel(e.aid||U.id)+''+lftHtml((e.log||[]).length)+'<label>Remarks</label><textarea id="rm" rows="2">'+esc(e.remarks)+'</textarea><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveEnq(\''+id+'\',\''+eid+'\')">Save</button></div>');
+}
+
+function waSheet(id,eid){
+  var c=cust(id),e=eid?c.enq.filter(function(x){return x.id===eid})[0]:null;
+  var pr=e?e.items.map(function(i){return(i.prod||i.cat)+(i.size?' '+i.size:'')}).join(', '):'';
+  var m='Hello '+c.name+', this is KEFI BUILDEX, Moodal, Kuttippuram.'+(pr?' Thank you for your enquiry about '+pr+'. Please let us know if you need any more details or a quotation.':' Thank you for visiting our showroom. Please let us know how we can help you.');
+  sheet('<h3>WhatsApp message</h3><p class="mut">Edit the message, then open WhatsApp. Nothing is sent automatically.</p><textarea id="wm" rows="6">'+esc(m)+'</textarea><div class="row"><button class="ghost" onclick="closeSheet()">Close</button><button class="wa" onclick="window.open(\'https://wa.me/'+waNum(c)+'?text=\'+encodeURIComponent(document.getElementById(\'wm\').value),\'_blank\')">Open WhatsApp</button></div>');
+}
+function fuSheetOld(id,eid){
+  var c=cust(id),e=c.enq.filter(function(x){return x.id===eid})[0];
+  sheet('<h3>Follow-up with '+esc(c.name)+'</h3>'+(c.notes?'<div class="card"><b>Notes:</b> '+esc(c.notes)+'</div>':'')+'<div class="row" style="justify-content:flex-start;margin-bottom:8px"><button class="wa sm" onclick="waSheet(\''+id+'\',\''+eid+'\')">Open WhatsApp</button><a class="btn sm" href="tel:+'+waNum(c)+'">Call</a></div><label>How did you contact?</label><select id="ty"><option>Phone call</option><option>WhatsApp</option><option>Visit</option></select><label>Customer response</label><textarea id="rs" rows="2"></textarea><div class="g2"><div><label>Status</label><select id="st" onchange="lxt(this.value)">'+stOpts(e.status)+'</select></div><div><label>Next follow-up</label><input id="nx" type="date" value="'+plus((e.log||[]).length+2)+'"></div></div>'+legend()+lftHtml((e.log||[]).length+1)+'<div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveFu(\''+id+'\',\''+eid+'\')">Save follow-up</button></div>');
+}
+function saveFuOld(id,eid){
+  var e=cust(id).enq.filter(function(x){return x.id===eid})[0];
+  e.log=e.log||[];if(g('st')==='Left'&&e.log.length<1)return toast('Left needs at least 2 follow-ups. Record this one first with another status.');e.log.push({d:today(),type:g('ty'),rem:g('rs'),by:U.name});if(g('st')==='Left'){e.lcount=e.log.length;e.lreason=g('lr')+(g('ln')?' - '+g('ln'):'')}else{e.lcount='';e.lreason=''}e.status=g('st');if(open_(e))e.cd='';else if(!e.cd)e.cd=today();e.next=open_(e)?g('nx'):'';
+  save();closeSheet();render();toast('Follow-up recorded');shareBox(fuMsg(cust(id),e),true);
+}
+function fuCard(x){
+  var t=today(),c=x.c,e=x.e,pr=ic(e);
+  return'<div class="card"><div class="row"><h3 onclick="go(\'profile\',\''+c.id+'\')" style="cursor:pointer">'+esc(c.name)+'</h3><span class="'+(e.next<t?'bad':e.next===t?'warn':'mut')+'">'+fd(e.next)+'</span></div><div class="mut">'+esc(pr)+' · '+stTag(e.status)+'</div><div class="row" style="margin-top:8px;justify-content:flex-start"><button class="sm" onclick="fuSheet(\''+c.id+'\',\''+e.id+'\')">Record</button><button class="wa sm" onclick="waSheet(\''+c.id+'\',\''+e.id+'\')">WhatsApp</button></div></div>';
+}
+function vFu(){
+  var t=today(),f=fus(),od=f.filter(function(x){return x.e.next<t}),td=f.filter(function(x){return x.e.next===t}),up=f.filter(function(x){return x.e.next>t});
+  var done=[];mine().forEach(function(c){venq(c).forEach(function(e){(e.log||[]).forEach(function(l){done.push({c:c,l:l})})})});done.sort(function(a,b){return a.l.d<b.l.d?1:-1});
+  function sec(n,l,fn){return'<h2>'+n+' ('+l.length+')</h2>'+(l.length?l.map(fn).join(''):'<div class="empty">Nothing here.</div>')}
+  return sec('Overdue',od,fuCard)+sec('Today',td,fuCard)+sec('Upcoming',up,fuCard)+sec('Completed',done.slice(0,30),function(x){return'<div class="card"><b>'+esc(x.c.name)+'</b> <span class="mut">'+fd(x.l.d)+' · '+esc(x.l.type)+(x.l.rem?': '+esc(x.l.rem):'')+'</span></div>'});
+}
+function vMoreOld(){
+  var cat={},st={};S.customers.forEach(function(c){c.enq.forEach(function(e){st[e.status]=(st[e.status]||0)+1;e.items.forEach(function(i){cat[i.cat]=(cat[i.cat]||0)+1})})});
+  function tb(o){var k=Object.keys(o);return k.length?k.map(function(x){return'<div class="row"><span>'+esc(x)+'</span><b>'+o[x]+'</b></div>'}).join(''):'<div class="mut">No data yet.</div>'}
+  var h='<h2>Enquiries by status</h2><div class="card">'+tb(st)+'</div><h2>Enquiries by category</h2><div class="card">'+tb(cat)+'</div>';
+  h+='<h2>Backup</h2><div class="card"><p class="mut" style="margin-top:0">Data is saved only in this Chrome on this device. Copy a backup now and then and keep it safe (WhatsApp to yourself or Notes).</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="sm" onclick="backup()">Copy backup</button><button class="ghost sm" onclick="csv()">Copy customer list (CSV)</button><button class="ghost sm" onclick="restoreSheet()">Restore backup</button></div></div><h2>Clear data</h2><div class="card"><p class="mut" style="margin-top:0">Deletes all customers, visits and enquiries on this device. Staff accounts stay.</p><button class="del sm" onclick="clearSheet()">Clear all customer data</button></div>';
+  return h;
+}
+function tb(o){var k=Object.keys(o);return k.length?k.map(function(x){return'<div class="row"><span>'+esc(x)+'</span><b>'+o[x]+'</b></div>'}).join(''):'<div class="mut">No data yet.</div>'}
+function sg(a){return'<div class="stats">'+a.map(function(x){return'<div class="stat"><b class="'+(x[2]||'')+'">'+x[0]+'</b><small>'+x[1]+'</small></div>'}).join('')+'</div>'}
+function vPublicOld(){var t=today(),vv=0,en=0,cf=0,st={},cat={};
+ S.customers.forEach(function(c){c.visits.forEach(function(v){if(v.d===t)vv++});c.enq.forEach(function(e){en++;if(e.status==='Success')cf++;st[e.status]=(st[e.status]||0)+1;e.items.forEach(function(i){cat[i.cat]=(cat[i.cat]||0)+1})})});
+ var f=fus(true),od=f.filter(function(x){return x.e.next<t}).length,td=f.filter(function(x){return x.e.next===t}).length;
+ return sg([[S.customers.length,'Total customers'],[vv,'Visits today'],[en,'Total enquiries'],[cf,'Orders confirmed','ok'],[td,'Follow-ups today','warn'],[od,'Overdue follow-ups',od?'bad':'']])+'<div class="card"><h3>Check in to continue</h3><p class="mut" style="margin-top:0">Staff see only their own entries and tasks. Owners see everything.</p><div class="row" style="gap:8px"><button style="flex:1" onclick="loginSheet()">Check In</button><button class="ghost" style="flex:1" onclick="regSheet()">Register</button></div></div>'+staffSum()+'<h2>Enquiries by status</h2><div class="card">'+tb(st)+'</div><h2>Enquiries by category</h2><div class="card">'+tb(cat)+'</div><p class="mut">Data is stored online and shared by all staff.</p>'}
+function staffSumOld(){var t=today(),rows={};S.users.forEach(function(u){rows[u.id]={n:u.name,tot:0,cl:0,cf:0,pf:0,od:0}});
+ S.customers.forEach(function(c){c.enq.forEach(function(e){var k=e.aid&&rows[e.aid]?e.aid:'x';if(!rows[k])rows[k]={n:'Unassigned',tot:0,cl:0,cf:0,pf:0,od:0};var r=rows[k];r.tot++;if(!open_(e)){r.cl++;if(e.status==='Success')r.cf++}else if(e.next){r.pf++;if(e.next<t)r.od++}})});
+ var k=Object.keys(rows);if(!k.length)return'';
+ return'<h2>Staff-wise summary</h2><div class="card scroll"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:var(--mut)"><th>Staff</th><th>Enquiries</th><th>Closed</th><th>Follow-up pending</th><th>Overdue</th></tr>'+k.map(function(i){var r=rows[i];return'<tr style="border-top:1px solid var(--line)"><td style="padding:6px 4px">'+esc(r.n)+'</td><td>'+r.tot+'</td><td>'+r.cl+(r.cl?' <span class="mut">('+r.cf+' orders)</span>':'')+'</td><td>'+r.pf+'</td><td class="'+(r.od?'bad':'')+'">'+r.od+'</td></tr>'}).join('')+'</table></div><p class="mut">Closed = order confirmed or lost. Follow-up pending = open enquiries with a follow-up date.</p>'}
+function staffSum(){var rows={};S.users.forEach(function(u){if(u.role==='Staff')rows[u.id]={n:u.name,pf:0}});
+ S.customers.forEach(function(c){c.enq.forEach(function(e){var r=rows[e.aid];if(r&&open_(e)&&e.next)r.pf++})});
+ var k=Object.keys(rows);if(!k.length)return'';
+ return'<h2>Pending follow-ups by staff</h2><div class="card">'+k.map(function(i){return'<div class="row"><span>'+esc(rows[i].n)+'</span><b class="'+(rows[i].pf?'warn':'')+'">'+rows[i].pf+'</b></div>'}).join('')+'</div>'}
+function my30(){var from=plus(-29),a=0,cl=0,ok=0,lf=0,pf=0;
+ mine().forEach(function(c){venq(c).forEach(function(e){if(e.aid!==U.id)return;if(e.d>=from){a++;if(!open_(e)){cl++;if(e.status==='Success')ok++;else lf++}}if(open_(e)&&e.next)pf++})});
+ return'<h2>My last 30 days</h2>'+sg([[a,'Entries added'],[cl,'Closed'],[ok,'Success (orders)','ok'],[lf,'Left (lost)',lf?'bad':''],[pf,'Follow-ups pending','warn']])}
+function daySum(){var n=V.days||14,m={},i,d;
+ for(i=0;i<n;i++){m[plus(-i)]={cu:0,vi:0,en:0,fu:0,ok:0,lf:0}}
+ S.customers.forEach(function(c){var k=c.created?new Date(c.created).toLocaleDateString('en-CA'):'';if(m[k])m[k].cu++;c.visits.forEach(function(v){if(m[v.d])m[v.d].vi++});c.enq.forEach(function(e){if(m[e.d])m[e.d].en++;(e.log||[]).forEach(function(l){if(m[l.d])m[l.d].fu++});if(e.cd&&m[e.cd]){if(e.status==='Success')m[e.cd].ok++;else m[e.cd].lf++}})});
+ var sel=[7,14,30].map(function(x){return'<option value="'+x+'"'+(x===n?' selected':'')+'>Last '+x+' days</option>'}).join('');
+ return'<h2>Day-wise summary</h2><div class="card scroll"><select onchange="V.days=+this.value;render()" style="width:auto">'+sel+'</select><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:var(--mut)"><th>Date</th><th>New cust.</th><th>Visits</th><th>Enquiries</th><th>Follow-ups</th><th>Orders</th><th>Left</th></tr>'+Object.keys(m).map(function(k){var r=m[k];return'<tr style="border-top:1px solid var(--line)"><td style="padding:6px 4px">'+fd(k)+'</td><td>'+r.cu+'</td><td>'+r.vi+'</td><td>'+r.en+'</td><td>'+r.fu+'</td><td class="ok">'+r.ok+'</td><td class="'+(r.lf?'bad':'')+'">'+r.lf+'</td></tr>'}).join('')+'</table><p class="mut" style="margin-bottom:0">Orders and Left are counted on the day the enquiry was closed (from now on).</p></div>'}
+var TL={vis:'Customer visits',ok:'Success customers',lf:'Left customers',fu:'Customers to follow up'};
+function dstatOld(){var from=plus(-29),L=U?mine():S.customers,R={vis:{t:0,s:{}},ok:{t:0,s:{}},lf:{t:0,s:{}},fu:{t:0,s:{}}};
+ var st=function(f){return S.users.filter(function(u){return u.role==='Staff'&&f(u)})[0]};
+ var add=function(k,u,c){var x=R[k],i=u?u.id:'_';x.t++;(x.s[i]=x.s[i]||[]).push(c.name)};
+ L.forEach(function(c){c.visits.forEach(function(v){if(v.d>=from)add('vis',st(function(u){return u.name===v.by}),c)});(U?venq(c):c.enq).forEach(function(e){var u=st(function(u){return u.id===e.aid});if(!open_(e))add(e.status==='Success'?'ok':'lf',u,c);else if(e.next)add('fu',u,c)})});
+ return R}
+function dashOld(){var R=dstat(),c={ok:'ok',lf:'bad',fu:'yl'};return banner()+'<div class="stats">'+['vis','ok','lf','fu'].map(function(k){return'<div class="stat" style="cursor:pointer;border-top:4px solid '+BC[k]+'" onclick="dsheet(\''+k+'\')"><b class="'+(c[k]||'')+'">'+R[k].t+'</b><small>'+TL[k]+'</small><div class="mut" style="font-size:12px">Tap for staff-wise</div></div>'}).join('')+'</div>'}
+function dsheetB(k){var R=dstat(),x=R[k],staff=S.users.filter(function(u){return u.role==='Staff'}),h='<h3>'+TL[k]+' - '+PL[V.per||'month']+'</h3>';
+ var row=function(n,l){var m={},o=[];l.forEach(function(a){m[a]=(m[a]||0)+1});Object.keys(m).forEach(function(a){o.push(esc(a)+(m[a]>1?' ×'+m[a]:''))});return'<div class="card"><div class="row"><b>'+esc(n)+'</b><b>'+l.length+'</b></div>'+(U&&l.length?'<div class="mut">'+o.join(', ')+'</div>':'')+'</div>'};
+ if(!staff.length)h+='<div class="empty">No staff registered yet.</div>';
+ staff.forEach(function(u){h+=row(u.name,x.s[u.id]||[])});
+ if(x.s._)h+=row('Owner / unassigned',x.s._);
+ h+='<p class="mut">Total: '+x.t+(U?'':'. Check in to see customer names.')+'</p><button onclick="closeSheet()">Close</button>';sheet(h)}
+function vHome(){return dash()}
+function vPublic(){return dash()+'<div class="card"><h3>Check in to continue</h3><p class="mut" style="margin-top:0">Staff see only their own entries and tasks. Owners see everything.</p><div class="row" style="gap:8px"><button style="flex:1" onclick="loginSheet()">Check In</button><button class="ghost" style="flex:1" onclick="regSheet()">Register</button></div></div><p class="mut">Data is stored online and shared by all staff.</p>'}
+var PL={today:'Today',yest:'Yesterday',week:'This week',month:'This month',lmonth:'Last month',all:'All'};
+function rng(p){var d=new Date(),y=d.getFullYear(),m=d.getMonth(),f=function(x){return x.toLocaleDateString('en-CA')};
+ if(p==='today')return[today(),today()];if(p==='yest')return[plus(-1),plus(-1)];
+ if(p==='week'){var k=(d.getDay()+6)%7;return[plus(-k),plus(6-k)]}
+ if(p==='month')return[f(new Date(y,m,1)),f(new Date(y,m+1,0))];
+ if(p==='lmonth')return[f(new Date(y,m-1,1)),f(new Date(y,m,0))];
+ return['','9999-12-31']}
+function dstatB(){var r=rng(V.per||'month'),L=U?mine():S.customers,R={vis:{t:0,s:{}},ok:{t:0,s:{}},lf:{t:0,s:{}},fu:{t:0,s:{}}};
+ var inR=function(d){return !!d&&d>=r[0]&&d<=r[1]};
+ var st=function(f){return S.users.filter(function(u){return u.role==='Staff'&&f(u)})[0]};
+ var add=function(k,u,c){var x=R[k],i=u?u.id:'_';x.t++;(x.s[i]=x.s[i]||[]).push(c.name)};
+ L.forEach(function(c){c.visits.forEach(function(v){if(inR(v.d))add('vis',st(function(u){return u.name===v.by}),c)});(U?venq(c):c.enq).forEach(function(e){var u=st(function(u){return u.id===e.aid});if(!open_(e)){if(inR(e.cd||e.d))add(e.status==='Success'?'ok':'lf',u,c)}else if(e.next&&inR(e.next))add('fu',u,c)})});
+ return R}
+function dash(){var R=dstat(),c={ok:'ok',lf:'bad',fu:'yl'},p=V.per||'month';
+ return banner()+'<div class="stats">'+['vis','ok','lf','fu'].map(function(k){return'<div class="stat" style="cursor:pointer;border-top:4px solid '+BC[k]+'" onclick="dsheet(\''+k+'\')"><b class="'+(c[k]||'')+'">'+R[k].t+'</b><small>'+TL[k]+'</small><div class="mut" style="font-size:12px">Tap for staff-wise</div></div>'}).join('')+'</div><div class="card"><div class="mut">Showing: '+PL[p]+'</div><div class="row" style="flex-wrap:wrap;justify-content:flex-start;gap:6px;margin-top:6px">'+Object.keys(PL).map(function(k){return'<button class="sm'+(k===p?'':' ghost')+'" onclick="V.per=\''+k+'\';render()">'+PL[k]+'</button>'}).join('')+'</div><p class="mut" style="margin:8px 0 0">Visits by visit date. Success, Left and follow-ups by the date the entry was made.</p></div>'}
+var REAS=['Price too high','Bought elsewhere','Postponed / not now','Not reachable','Not interested','Other'];
+function lftHtml(n){return'<div id="lx" style="display:none"><div class="card"><div>Follow-ups done: <b>'+n+'</b></div><label>Reason for Left *</label><select id="lr">'+opts(REAS)+'</select><input id="ln" placeholder="Note (optional)"></div></div>'}
+function lxt(v){document.getElementById('lx').style.display=v==='Left'?'block':'none'}
+function addEnq(c){var sv=g('cs')||'Pending',e={id:uid(),d:today(),status:sv,by:U.name,aid:U.id,remarks:g('cx'),items:[{cat:g('cc')||'Other',prod:'',brand:'',size:'',fin:'',qty:'',unit:'sq.ft',exp:'',quo:''}],next:sv==='Pending'?g('cn'):'',log:[],cd:sv==='Pending'?'':today()};
+ if(sv==='Left'){e.lcount=+g('cf');e.lreason=g('lr2')+(g('ln2')?' - '+g('ln2'):'')}
+ c.enq.push(e)}
+function cst(v){document.getElementById('cp').style.display=v==='Pending'?'block':'none';document.getElementById('cl').style.display=v==='Left'?'block':'none'}
+function dstatC(){var r=rng(V.per||'month'),own=U&&!isOwner(),L=U?mine():S.customers,R={vis:{t:0,s:{}},ok:{t:0,s:{}},lf:{t:0,s:{}},fu:{t:0,s:{}}};
+ var inR=function(d){return !!d&&d>=r[0]&&d<=r[1]};
+ var st=function(f){return S.users.filter(function(u){return u.role==='Staff'&&f(u)})[0]};
+ var add=function(k,u,c,e){var x=R[k],i=u?u.id:'_';x.t++;(x.s[i]=x.s[i]||[]).push({c:c,e:e})};
+ L.forEach(function(c){c.visits.forEach(function(v){if(inR(v.d)&&(!own||v.by===U.name))add('vis',st(function(u){return u.name===v.by}),c)});
+  (own?c.enq.filter(function(e){return e.aid===U.id}):(U?venq(c):c.enq)).forEach(function(e){var u=st(function(u){return u.id===e.aid});if(!open_(e)){if(inR(e.cd||e.d))add(e.status==='Success'?'ok':'lf',u,c,e)}else if(e.next&&inR(e.next))add('fu',u,c,e)})});
+ return R}
+function dsheetC(k,sid){var R=dstat(),x=R[k],own=U&&!isOwner(),h='<h3>'+TL[k]+' - '+PL[V.per||'month']+'</h3>';
+ if(own)sid=U.id;
+ if(sid!==undefined&&U){
+  h+=(own?'':'<button class="ghost sm" onclick="dsheet(\''+k+'\')">Back</button> ')+'<b>'+esc(sid==='_'?'Owner / unassigned':uname(sid))+'</b> <span class="mut">('+(x.s[sid]||[]).length+')</span><div style="height:8px"></div>';
+  var l=x.s[sid]||[],m={},ord=[];
+  if(!l.length)h+='<div class="empty">Nothing here.</div>';
+  l.forEach(function(p){var o=m[p.c.id];if(!o){o=m[p.c.id]={c:p.c,es:[]};ord.push(o)}if(p.e&&o.es.indexOf(p.e)<0)o.es.push(p.e)});
+  ord.forEach(function(o){var c=o.c,es=o.es.length?o.es:(own?c.enq.filter(function(e){return e.aid===U.id}):venq(c));
+   h+='<div class="card"><div class="row"><h3>'+esc(c.name)+'</h3><span>'+esc(c.mobile)+'</span></div><div class="mut">'+esc(c.loc||'')+'</div><div class="row" style="justify-content:flex-start;margin-top:6px;flex-wrap:wrap"><a class="btn sm" href="tel:+'+waNum(c)+'">Call</a><button class="wa sm" onclick="waSheet(\''+c.id+'\',\''+(es[0]?es[0].id:'')+'\')">WhatsApp</button><button class="ghost sm" onclick="closeSheet();go(\'profile\',\''+c.id+'\')">Open profile</button></div></div>'+es.map(function(e){return enqCard(c,e)}).join('')});
+  h+='<button onclick="closeSheet()">Close</button>';return sheet(h)}
+ var staff=S.users.filter(function(u){return u.role==='Staff'});
+ var row=function(n,l,id){var mm={},o=[];l.forEach(function(a){mm[a.c.name]=(mm[a.c.name]||0)+1});Object.keys(mm).forEach(function(a){o.push(esc(a)+(mm[a]>1?' \u00d7'+mm[a]:''))});return'<div class="card"'+(U?' style="cursor:pointer" onclick="dsheet(\''+k+'\',\''+id+'\')"':'')+'><div class="row"><b>'+esc(n)+'</b><b>'+l.length+'</b></div>'+(U&&l.length?'<div class="mut">'+o.join(', ')+'</div>':'')+'</div>'};
+ if(!staff.length)h+='<div class="empty">No staff registered yet.</div>';
+ staff.forEach(function(u){h+=row(u.name,x.s[u.id]||[],u.id)});
+ if(x.s._)h+=row('Owner / unassigned',x.s._,'_');
+ h+='<p class="mut">Total: '+x.t+(U?'. Tap a staff name for full details.':'. Check in to see customer details.')+'</p><button onclick="closeSheet()">Close</button>';sheet(h)}
+function lv(c){return c.visits.length?c.visits[c.visits.length-1].d:''}
+function tg(b){var c=b.closest('.card'),n=c.nextElementSibling;n.style.display=n.style.display==='block'?'none':'block'}
+function dedit(cid,eid){if(eid)editEnq(cid,eid);else{V.id=cid;editCust()}}
+function cbtn(c,eid){return'<a class="btn sm" href="tel:+'+waNum(c)+'">Call</a> <button class="wa sm" onclick="waSheet(\''+c.id+'\',\''+(eid||'')+'\')">WhatsApp</button>'}
+function dstatD(){var r=rng(V.per||'month'),own=U&&!isOwner(),L=U?mine():S.customers,R={vis:{t:0,s:{}},ok:{t:0,s:{}},lf:{t:0,s:{}},fu:{t:0,s:{}}};
+ var inR=function(d){return !!d&&d>=r[0]&&d<=r[1]};
+ var st=function(f){return S.users.filter(function(u){return u.role==='Staff'&&f(u)})[0]};
+ var add=function(k,u,c,e,d){var x=R[k],i=u?u.id:'_';x.t++;(x.s[i]=x.s[i]||[]).push({c:c,e:e,d:d})};
+ L.forEach(function(c){c.visits.forEach(function(v){if(inR(v.d)&&(!own||v.by===U.name))add('vis',st(function(u){return u.name===v.by}),c,null,v.d)});
+  (own?c.enq.filter(function(e){return e.aid===U.id}):(U?venq(c):c.enq)).forEach(function(e){var u=st(function(u){return u.id===e.aid});if(inR(e.d)){if(!open_(e))add(e.status==='Success'?'ok':'lf',u,c,e,e.cd||e.d);else add('fu',u,c,e,lv(c))}})});
+ return R}
+function dsheet(k,sid){var R=dstat(),x=R[k],own=U&&!isOwner(),h='<h3>'+TL[k]+' - '+PL[V.per||'month']+'</h3>';
+ if(own)sid=U.id;
+ if(sid!==undefined&&U){
+  h+=(own?'':'<button class="ghost sm" onclick="dsheet(\''+k+'\')">Back</button> ')+'<b>'+esc(sid==='_'?'Owner / unassigned':uname(sid))+'</b> <span class="mut">('+(x.s[sid]||[]).length+')</span><div style="height:8px"></div>';
+  var l=(x.s[sid]||[]).slice().sort(function(a,b){return(a.d||'')<(b.d||'')?1:-1});
+  if(!l.length)h+='<div class="empty">Nothing here.</div>';
+  l.forEach(function(p){var c=p.c,e=p.e,nm='<div><b>'+esc(c.name)+'</b><div class="mut">'+(k==='fu'?'Visit: ':'')+fd(p.d)+'</div></div>';
+   if(k==='fu')h+='<div class="card" style="cursor:pointer" onclick="tg(this)"><div class="row">'+nm+'<span class="mut">Tap for details</span></div></div><div style="display:none"><div class="card"><div class="row"><b>'+esc(c.mobile)+'</b><span class="mut">'+esc(c.loc||'')+'</span></div>'+(c.notes?'<div style="margin-top:6px"><b>Notes:</b> '+esc(c.notes)+'</div>':'')+'<div class="row" style="justify-content:flex-start;margin-top:6px">'+cbtn(c,e&&e.id)+'</div></div>'+cSum(c)+'</div>';
+   else if(k==='lf')h+='<div class="card"><div class="row">'+nm+'<button class="ghost sm" onclick="tg(this)">Follow up again</button></div></div><div class="card" style="display:none"><div class="row" style="justify-content:flex-start">'+cbtn(c,e&&e.id)+'</div></div>';
+   else h+='<div class="card"><div class="row">'+nm+'<button class="ghost sm" onclick="dedit(\''+c.id+'\',\''+(e?e.id:'')+'\')">Edit</button></div></div>'});
+  h+='<button onclick="closeSheet()">Close</button>';return sheet(h)}
+ var staff=S.users.filter(function(u){return u.role==='Staff'});
+ var row=function(n,l,id){var mm={},o=[];l.forEach(function(a){mm[a.c.name]=(mm[a.c.name]||0)+1});Object.keys(mm).forEach(function(a){o.push(esc(a)+(mm[a]>1?' \u00d7'+mm[a]:''))});return'<div class="card"'+(U?' style="cursor:pointer" onclick="dsheet(\''+k+'\',\''+id+'\')"':'')+'><div class="row"><b>'+esc(n)+'</b><b>'+l.length+'</b></div>'+(U&&l.length?'<div class="mut">'+o.join(', ')+'</div>':'')+'</div>'};
+ if(!staff.length)h+='<div class="empty">No staff registered yet.</div>';
+ staff.forEach(function(u){h+=row(u.name,x.s[u.id]||[],u.id)});
+ if(x.s._)h+=row('Owner / unassigned',x.s._,'_');
+ h+='<p class="mut">Total: '+x.t+(U?'. Tap a staff name for the list.':'. Check in to see customer details.')+'</p><button onclick="closeSheet()">Close</button>';sheet(h)}
+function profSheetOld(){sheet('<h3>My profile</h3><label>Full name</label><input id="pn" value="'+esc(U.name)+'"><label>Login ID</label><input id="pl" autocapitalize="none" value="'+esc(U.login)+'"><label>New password (leave empty to keep the old one)</label><input id="np" type="password"><label>Current password (required to save)</label><input id="op" type="password"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveProf()">Save</button></div>')}
+function saveProfOld(){var n=g('pn'),l=g('pl').toLowerCase().replace(/\s/g,''),np=document.getElementById('np').value;
+ if(!n||!l)return toast('Name and login ID are needed');if(np&&np.length<4)return toast('New password needs 4 or more characters');
+ if(S.users.some(function(x){return x.id!==U.id&&x.login===l}))return toast('This login ID is already taken');
+ sha(document.getElementById('op').value).then(function(h){if(h!==U.hash)return toast('Current password is wrong');
+ var done=function(nh){U.name=n;U.login=l;if(nh)U.hash=nh;save();closeSheet();render();toast('Profile updated')};np?sha(np).then(done):done()})}
+function loginSheetOld(){sheet('<h3>Login</h3><label>Login (mobile number or username)</label><input id="lg" autocapitalize="none"><label>Password</label><input id="pw" type="password"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="doLogin()">Login</button></div>')}
+function doLoginOld(){var l=g('lg').toLowerCase().replace(/\s/g,''),u=S.users.filter(function(x){return x.login===l})[0];if(!u)return toast('User not found');if(u.active===false)return toast('This account is disabled');sha(document.getElementById('pw').value).then(function(h){if(h!==u.hash)return toast('Wrong password');U=u;try{sessionStorage.setItem('kefi_s',u.id)}catch(e){}closeSheet();go('home')})}
+function regSheetOld(){var first=!S.users.length;sheet('<h3>Register</h3>'+(first?'<p class="mut">The first user becomes the Owner (admin).</p>':'')+'<label>Full name</label><input id="rn"><label>Login (mobile number or username)</label><input id="rl" autocapitalize="none"><label>Password (4 or more characters)</label><input id="rp" type="password">'+(first?'':'<label>Register as</label><select id="rr" onchange="document.getElementById(\'oa\').style.display=this.value===\'Owner\'?\'block\':\'none\'"><option>Staff</option><option>Owner</option></select><div id="oa" style="display:none"><p class="mut">An existing owner must approve a new Owner.</p><label>Owner login</label><input id="ol"><label>Owner password</label><input id="op" type="password"></div>')+'<div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="doReg()">Register</button></div>')}
+function doRegOld(){var n=g('rn'),l=g('rl').toLowerCase().replace(/\s/g,''),p=document.getElementById('rp').value,r=S.users.length?g('rr'):'Owner';
+ if(!n||!l)return toast('Enter name and login');if(p.length<4)return toast('Password needs 4 or more characters');
+ if(S.users.some(function(x){return x.login===l}))return toast('This login is already taken');
+ var mk=function(){sha(p).then(function(h){var u={id:uid(),name:n,login:l,role:r,hash:h,active:true};S.users.push(u);save();U=u;try{sessionStorage.setItem('kefi_s',u.id)}catch(e){}closeSheet();go('home');toast('Registered as '+r)})};
+ if(r==='Owner'&&S.users.length){var ol=g('ol').toLowerCase(),o=S.users.filter(function(x){return x.login===ol&&x.role==='Owner'&&x.active!==false})[0];if(!o)return toast('Owner approval: wrong owner login');return sha(document.getElementById('op').value).then(function(h){if(h!==o.hash)return toast('Owner approval: wrong password');mk()})}
+ mk()}
+function pwSheetOld(id){var own=id===U.id;sheet('<h3>'+(own?'Change password':'Reset password')+'</h3>'+(own?'<label>Current password</label><input id="op" type="password">':'')+'<label>New password</label><input id="np" type="password"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="setPw(\''+id+'\')">Save</button></div>')}
+function setPwOld(id){var u=S.users.filter(function(x){return x.id===id})[0],np=document.getElementById('np').value;if(np.length<4)return toast('Password needs 4 or more characters');var go2=function(){sha(np).then(function(h){u.hash=h;save();closeSheet();toast('Password updated')})};if(id===U.id)sha(document.getElementById('op').value).then(function(h){if(h!==u.hash)return toast('Current password is wrong');go2()});else go2()}
+function loginSheetP(){sheet('<h3>Check In</h3><label>Passcode</label><input id="pc" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="doLogin()">Check In</button></div>')}
+function doLoginP(){var p=document.getElementById('pc').value;if(!p)return toast('Enter your passcode');sha(p).then(function(h){var u=S.users.filter(function(x){return x.hash===h})[0];if(!u)return toast('Wrong passcode');if(u.active===false)return toast('This account is disabled');U=u;try{sessionStorage.setItem('kefi_s',u.id)}catch(e){}closeSheet();go('home')})}
+function regSheetP(){var first=!S.users.length;sheet('<h3>Register</h3>'+(first?'<p class="mut">The first user becomes the Owner (admin).</p>':'')+'<label>Name</label><input id="rn"><label>Passcode (4 to 8 digits)</label><input id="rp" type="password" inputmode="numeric" autocomplete="off">'+(first?'':'<label>Register as</label><select id="rr" onchange="document.getElementById(\'oa\').style.display=this.value===\'Owner\'?\'block\':\'none\'"><option>Staff</option><option>Owner</option></select><div id="oa" style="display:none"><p class="mut">An existing owner must approve a new Owner.</p><label>Owner passcode</label><input id="op" type="password" inputmode="numeric" autocomplete="off"></div>')+'<div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="doReg()">Register</button></div>')}
+function doRegP(){var n=g('rn'),p=document.getElementById('rp').value,r=S.users.length?g('rr'):'Owner';
+ if(!n)return toast('Enter your name');if(!/^\d{4,8}$/.test(p))return toast('Passcode must be 4 to 8 digits');
+ sha(p).then(function(h){
+  if(S.users.some(function(x){return x.hash===h}))return toast('This passcode is already used. Choose another.');
+  var mk=function(){var u={id:uid(),name:n,role:r,hash:h,active:true};S.users.push(u);save();U=u;try{sessionStorage.setItem('kefi_s',u.id)}catch(e){}closeSheet();go('home');toast('Registered as '+r)};
+  if(r==='Owner'&&S.users.length){sha(document.getElementById('op').value).then(function(oh){var o=S.users.filter(function(x){return x.role==='Owner'&&x.active!==false&&x.hash===oh})[0];if(!o)return toast('Owner passcode is wrong');mk()});return}
+  mk()})}
+function profSheetP(){sheet('<h3>My profile</h3><label>Name</label><input id="pn" value="'+esc(U.name)+'"><label>New passcode, 4 to 8 digits (leave empty to keep)</label><input id="np" type="password" inputmode="numeric" autocomplete="off"><label>Current passcode (required to save)</label><input id="op" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveProf()">Save</button></div>')}
+function saveProfP(){var n=g('pn'),np=document.getElementById('np').value;if(!n)return toast('Enter your name');if(np&&!/^\d{4,8}$/.test(np))return toast('Passcode must be 4 to 8 digits');
+ sha(document.getElementById('op').value).then(function(h){if(h!==U.hash)return toast('Current passcode is wrong');
+  var done=function(nh){U.name=n;if(nh)U.hash=nh;save();closeSheet();render();toast('Profile updated')};
+  if(!np)return done();sha(np).then(function(nh){if(S.users.some(function(x){return x.id!==U.id&&x.hash===nh}))return toast('This passcode is already used');done(nh)})})}
+function pwSheetP(id){if(id===U.id)return profSheet();sheet('<h3>Reset passcode</h3><label>New passcode (4 to 8 digits)</label><input id="np" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="setPw(\''+id+'\')">Save</button></div>')}
+function setPwP(id){var u=S.users.filter(function(x){return x.id===id})[0],np=document.getElementById('np').value;if(!/^\d{4,8}$/.test(np))return toast('Passcode must be 4 to 8 digits');sha(np).then(function(h){if(S.users.some(function(x){return x.id!==id&&x.hash===h}))return toast('This passcode is already used');u.hash=h;save();closeSheet();toast('Passcode updated')})}
+function ph(m,p){return sha(m+'|'+p)}
+function okPc(p){return /^\d{4,8}$/.test(p)}
+function setSess(u){U=u;try{sessionStorage.setItem('kefi_s',u.id)}catch(e){}}
+function loginSheet(){sheet('<h3>Check In</h3><label>Mobile number</label><input id="lm" type="tel" inputmode="numeric" autocomplete="off"><label>Passcode</label><input id="pc" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="doLogin()">Check In</button></div>')}
+function doLogin(){var m=norm(g('lm')),p=document.getElementById('pc').value,u=S.users.filter(function(x){return x.mobile===m})[0];
+ if(m.length!==10||!p)return toast('Enter mobile number and passcode');
+ if(!u)return toast('No account for this mobile number');if(u.active===false)return toast('This account is disabled');
+ ph(m,p).then(function(h){if(h!==u.hash)return toast('Wrong passcode');setSess(u);closeSheet();go('home')})}
+function regSheet(){var first=!S.users.length;sheet('<h3>Register</h3>'+(first?'<p class="mut">The first user becomes the Owner (admin).</p>':'')+'<label>Name</label><input id="rn"><label>Mobile number</label><input id="rm" type="tel" inputmode="numeric" autocomplete="off"><label>Passcode (4 to 8 digits)</label><input id="rp" type="password" inputmode="numeric" autocomplete="off">'+(first?'':'<label>Register as</label><select id="rr" onchange="document.getElementById(\'oa\').style.display=this.value===\'Owner\'?\'block\':\'none\'"><option>Staff</option><option>Owner</option></select><div id="oa" style="display:none"><p class="mut">An existing Owner must approve a new Owner.</p><label>Existing Owner passcode</label><input id="op" type="password" inputmode="numeric" autocomplete="off"></div>')+'<div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="doReg()">Register</button></div>')}
+function doReg(){var n=g('rn'),m=norm(g('rm')),p=document.getElementById('rp').value,r=S.users.length?g('rr'):'Owner';
+ if(!n)return toast('Enter your name');if(m.length!==10)return toast('Enter a valid 10 digit mobile number');if(!okPc(p))return toast('Passcode must be 4 to 8 digits');
+ if(S.users.some(function(x){return x.mobile===m}))return toast('This mobile number is already registered');
+ ph(m,p).then(function(h){
+  var mk=function(){var u={id:uid(),name:n,mobile:m,role:r,hash:h,active:true};S.users.push(u);save();setSess(u);closeSheet();go('home');toast('Registered as '+r)};
+  if(r==='Owner'&&S.users.length){var op=document.getElementById('op').value,os=S.users.filter(function(x){return x.role==='Owner'&&x.active!==false});
+   Promise.all(os.map(function(o){return ph(o.mobile,op)})).then(function(hs){if(!hs.some(function(x,i){return x===os[i].hash}))return toast('Owner passcode is wrong');mk()});return}
+  mk()})}
+function profSheet(){sheet('<h3>My profile</h3><label>Name</label><input id="pn" value="'+esc(U.name)+'"><label>Mobile number</label><input id="pm" type="tel" inputmode="numeric" value="'+esc(U.mobile)+'"><label>New passcode, 4 to 8 digits (leave empty to keep)</label><input id="np" type="password" inputmode="numeric" autocomplete="off"><label>Current passcode (required to save)</label><input id="op" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveProf()">Save</button></div>')}
+function saveProf(){var n=g('pn'),m=norm(g('pm')),np=document.getElementById('np').value,cur=document.getElementById('op').value;
+ if(!n)return toast('Enter your name');if(m.length!==10)return toast('Enter a valid 10 digit mobile number');if(np&&!okPc(np))return toast('Passcode must be 4 to 8 digits');
+ if(S.users.some(function(x){return x.id!==U.id&&x.mobile===m}))return toast('This mobile number is already registered');
+ ph(U.mobile,cur).then(function(h){if(h!==U.hash)return toast('Current passcode is wrong');
+  ph(m,np||cur).then(function(nh){U.name=n;U.mobile=m;U.hash=nh;save();closeSheet();render();toast('Profile updated')})})}
+function pwSheet(id){if(id===U.id)return profSheet();sheet('<h3>Reset passcode</h3><label>New passcode (4 to 8 digits)</label><input id="np" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="setPw(\''+id+'\')">Save</button></div>')}
+function setPw(id){var u=S.users.filter(function(x){return x.id===id})[0],np=document.getElementById('np').value;if(!okPc(np))return toast('Passcode must be 4 to 8 digits');ph(u.mobile,np).then(function(h){u.hash=h;save();closeSheet();toast('Passcode updated')})}
+function shareMsgOld(c,e,t){var L=[t+': '+c.name+',','Contact No : '+c.mobile+',','Place: '+(c.loc||'')+'.','Interested: in '+e.items[0].cat+'.','Status: '+e.status+'.'];
+ if(e.status==='Pending'&&e.next)L.push('Follow-up: '+fd(e.next)+'.');
+ if(e.status==='Left')L.push('Reason: '+(e.lreason||'')+'.');
+ L.push('Added by '+U.name+'.','Notes: '+(c.notes||''));return L.join('\n')}
+function shareMsg(c,e,t){var st=e.status+(e.status==='Left'&&e.lreason?' ('+e.lreason+')':'');
+ return[(t==='New customer'?'New Customer':t)+' : '+c.name,'Contact No : '+c.mobile,'Place : '+(c.loc||''),'Interested In : '+ic(e),'Status : '+st,'Next Follow-up : '+(e.status==='Pending'&&e.next?fd(e.next):''),'Attended by : '+U.name,'Notes : '+(c.notes||'')].join('\n')}
+function shareSheetOld(c,e,t){sheet('<h3>Share to WhatsApp group</h3><p class="mut">Edit if needed. Tap the button, choose your group in WhatsApp and press send.</p><textarea id="sm" rows="9">'+esc(shareMsg(c,e,t))+'</textarea><div class="row"><button class="ghost" onclick="closeSheet()">Skip</button><button class="wa" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(document.getElementById(\'sm\').value),\'_blank\')">Share to WhatsApp</button></div>')}
+var LOCK=false;
+function shareBox(msg,force){LOCK=!!force;sheet('<h3>Share to WhatsApp group</h3><p class="mut">'+(force?'Required. ':'')+'Edit if needed, tap the button, choose your group in WhatsApp and press send.</p><textarea id="sm" rows="10">'+esc(msg)+'</textarea><div class="row">'+(force?'':'<button class="ghost" onclick="closeSheet()">Close</button>')+'<button class="wa" style="flex:1" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(document.getElementById(\'sm\').value),\'_blank\');closeSheet()">Share to WhatsApp</button></div>')}
+function shareSheet(c,e,t,f){shareBox(shareMsg(c,e,t),f!==false)}
+function fuMsgOld(c,e){var lg=e.log||[],l=lg[lg.length-1]||{},st=e.status+(e.status==='Left'&&e.lreason?' ('+e.lreason+')':''),cats=e.items.map(function(i){return i.cat}).filter(function(x,i,a){return a.indexOf(x)===i});
+ return['Follow-up Update : '+c.name,'Contact No : '+c.mobile,'Place : '+(c.loc||''),'Interested In : '+cats.join(', '),'Follow-up Type : '+(l.type||''),'Customer Response : '+(l.rem||''),'Follow-ups Done : '+lg.length,'Status : '+st,'Next Follow-up : '+(e.status==='Pending'&&e.next?fd(e.next):''),'Attended by : '+U.name,'Notes : '+(c.notes||'')].join('\n')}
+var SI={Pending:'🟡',Success:'🟢',Left:'🔴'},BC={vis:'var(--navy)',ok:'var(--ok)',lf:'var(--bad)',fu:'var(--yl)'};
+function stOpts(v){return STAT.map(function(x){return'<option value="'+x+'"'+(x===v?' selected':'')+'>'+SI[x]+' '+x+'</option>'}).join('')}
+function stTag(x){return'<span class="tag s-'+x+'">'+esc(x)+'</span>'}
+function legend(){return'<div class="mut" style="margin:0 0 8px;font-size:12px">🟢 Success = bill issued<br>🟡 Pending = not finalized<br>🔴 Left = customer lost (bought elsewhere or not buying)</div>'}
+function cStatOld(c){var l=U?venq(c):c.enq,e=l[l.length-1];return e?e.status:''}
+function cCard(c){var st=cStat(c),col={Success:'var(--ok)',Pending:'var(--yl)',Left:'var(--bad)'}[st]||'var(--line)';return'<div class="card" onclick="go(\'profile\',\''+c.id+'\')" style="cursor:pointer;border-left:5px solid '+col+'"><div class="row"><h3>'+esc(c.name)+'</h3><span class="mut">'+esc(c.mobile)+'</span></div><div class="mut">'+esc(c.loc)+(c.type?' \u00b7 '+esc(c.type):'')+' \u00b7 '+c.visits.length+' visit(s), '+c.enq.length+' enquiry(s)</div>'+(st?'<div style="margin-top:4px">'+stTag(st)+'</div>':'')+'</div>'}
+function cfChips(){var a=[['','All'],['Success','🟢 Success'],['Pending','🟡 Pending'],['Left','🔴 Left']];return'<div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:10px">'+a.map(function(x){return'<button class="sm'+((V.cf||'')===x[0]?'':' ghost')+'" onclick="V.cf=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join('')+'</div>'}
+function dueItems(){var t=today(),all=fus(!U);if(U&&!isOwner())all=all.filter(function(x){return x.e.aid===U.id});return{today:all.filter(function(x){return x.e.next===t}),over:all.filter(function(x){return x.e.next<t})}}
+function banner(){var d=dueItems();return'<div class="card" style="cursor:pointer;background:rgba(224,170,0,.18);border:2px solid var(--yl)" onclick="tsheet()"><div class="row"><div><b style="font-size:15px">📞 Today\'s follow-ups</b><div class="mut">'+(d.over.length?'<span class="bad">'+d.over.length+' overdue</span> \u00b7 ':'')+'Tap to see</div></div><b style="font-size:32px" class="yl">'+d.today.length+'</b></div></div>'}
+function tsheet(){var d=dueItems(),h='<h3>Today\'s follow-ups</h3>';
+ if(!U){var m={};d.today.forEach(function(x){var n=uname(x.e.aid)||'Owner / unassigned';m[n]=(m[n]||0)+1});var k=Object.keys(m);h+=k.length?k.map(function(n){return'<div class="card"><div class="row"><b>'+esc(n)+'</b><b>'+m[n]+'</b></div></div>'}).join(''):'<div class="empty">No follow-ups due today.</div>';return sheet(h+'<p class="mut">Check in to see customer details.</p><button onclick="closeSheet()">Close</button>')}
+ var one=function(x,od){var c=x.c,e=x.e;return'<div class="card" style="cursor:pointer;border-left:5px solid '+(od?'var(--bad)':'var(--yl)')+'" onclick="tg(this)"><div class="row"><div><b>'+esc(c.name)+'</b><div class="mut">Due: '+fd(e.next)+(od?' (overdue)':'')+'</div></div><span class="mut">Tap for details</span></div></div><div style="display:none"><div class="card"><div class="row"><b>'+esc(c.mobile)+'</b><span class="mut">'+esc(c.loc||'')+'</span></div>'+(c.notes?'<div style="margin-top:6px"><b>Notes:</b> '+esc(c.notes)+'</div>':'')+'<div class="row" style="justify-content:flex-start;margin-top:6px">'+cbtn(c,e.id)+'</div></div>'+cSum(c)+'</div>'};
+ h+=d.today.length?d.today.map(function(x){return one(x,false)}).join(''):'<div class="empty">No follow-ups due today.</div>';
+ if(d.over.length)h+='<h2>Overdue ('+d.over.length+')</h2>'+d.over.map(function(x){return one(x,true)}).join('');
+ sheet(h+'<button onclick="closeSheet()">Close</button>')}
+function ic(e){var a=(e.items||[]).map(function(i){return i.prod||i.cat}).filter(Boolean).join(', ');return a||e.remarks||''}
+function cStat(c){var l=U?venq(c):c.enq;if(!l.length)return'';if(l.some(open_))return'Pending';if(l.some(function(e){return e.status==='Success'}))return'Success';return'Left'}
+function pendE(c){return(U?venq(c):c.enq).filter(open_)}
+function cSum(c){var es=U?venq(c):c.enq,pe=es.filter(open_),st=cStat(c),nx=pe.map(function(e){return e.next}).filter(Boolean).sort()[0],notes=[],seen={},lg=[];
+ if(c.notes)notes.push('<b>Notes:</b> '+esc(c.notes));
+ es.forEach(function(e){if(e.remarks)notes.push('<b>Need ('+fd(e.d)+'):</b> '+esc(e.remarks));(e.log||[]).forEach(function(l){var k=l.d+l.type+l.rem+l.by;if(!seen[k]){seen[k]=1;lg.push(l)}})});
+ var lf=es.filter(function(e){return e.status==='Left'&&e.lreason})[0];
+ return'<div class="card"><div class="row"><b>Status</b>'+stTag(st)+'</div>'+(nx&&pe.length?'<div class="'+(nx<today()?'bad':'warn')+'" style="margin-top:4px">Next follow-up: '+fd(nx)+'</div>':'')+(lf&&!pe.length?'<div class="bad">Left after '+(lf.lcount||0)+' follow-up(s): '+esc(lf.lreason)+'</div>':'')+'<div class="mut" style="margin-top:4px">Visits ('+c.visits.length+'): '+c.visits.map(function(v){return fd(v.d)}).join(', ')+'</div>'+(notes.length?'<div style="margin-top:6px">'+notes.join('<br>')+'</div>':'')+(lg.length?'<div class="mut" style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px">'+lg.map(function(l){return fd(l.d)+' · '+esc(l.type)+(l.rem?': '+esc(l.rem):'')}).join('<br>')+'</div>':'')+(pe.length?'<div style="margin-top:8px"><button class="sm" onclick="fuSheet(\''+c.id+'\')">Record follow-up</button></div>':'')+'</div>'}
+var LEFTMSG='Left needs at least 2 follow-ups first';
+function newEnq(id){sheet('<h3>New enquiry</h3><label>What did the customer need? (Notes)</label><textarea id="rm" rows="3"></textarea><div class="g2"><div><label>Status</label><select id="st">'+stOpts()+'</select></div><div><label>Next follow-up</label><input id="nx" type="date" value="'+plus(1)+'"></div></div>'+assignSel(U.id)+'<div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveEnq(\''+id+'\')">Save enquiry</button></div>')}
+function editEnq(id,eid){var e=cust(id).enq.filter(function(x){return x.id===eid})[0];sheet('<h3>Edit enquiry</h3><label>Notes (what the customer needs)</label><textarea id="rm" rows="3">'+esc(e.remarks)+'</textarea><div class="g2"><div><label>Status</label><select id="st" onchange="lxt(this.value)">'+stOpts(e.status)+'</select></div><div><label>Next follow-up</label><input id="nx" type="date" value="'+esc(e.next)+'"></div></div>'+assignSel(e.aid||U.id)+legend()+lftHtml((e.log||[]).length)+'<div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveEnq(\''+id+'\',\''+eid+'\')">Save</button></div>')}
+function saveEnq(id,eid){var c=cust(id),aid=g('aid')||U.id,by=uname(aid),sv=g('st');
+ if(!eid&&sv==='Left')return toast(LEFTMSG);
+ if(eid){var e=c.enq.filter(function(x){return x.id===eid})[0];
+  if(sv==='Left'&&e.status!=='Left'&&(e.log||[]).length<2)return toast(LEFTMSG);
+  if(sv==='Left'&&e.status!=='Left'){e.lcount=(e.log||[]).length;e.lreason=g('lr')+(g('ln')?' - '+g('ln'):'')}else if(sv!=='Left'){e.lcount='';e.lreason=''}
+  e.remarks=g('rm');e.status=sv;if(open_(e))e.cd='';else if(!e.cd)e.cd=today();e.next=open_(e)?g('nx'):'';e.by=by;e.aid=aid}
+ else c.enq.push({id:uid(),d:today(),status:sv,by:by,aid:aid,remarks:g('rm'),items:[],next:sv==='Pending'?g('nx'):'',log:[],cd:sv==='Pending'?'':today()});
+ save();closeSheet();render();toast('Enquiry saved')}
+function fuSheet(id){var c=cust(id),pe=pendE(c);if(!pe.length)return toast('No pending enquiry');var n=Math.max.apply(null,pe.map(function(e){return(e.log||[]).length}));
+ sheet('<h3>Follow-up with '+esc(c.name)+'</h3>'+(c.notes?'<div class="card"><b>Notes:</b> '+esc(c.notes)+'</div>':'')+'<div class="row" style="justify-content:flex-start;margin-bottom:8px"><button class="wa sm" onclick="waSheet(\''+id+'\',\''+pe[0].id+'\')">Open WhatsApp</button><a class="btn sm" href="tel:+'+waNum(c)+'">Call</a></div><label>How did you contact?</label><select id="ty"><option>Phone call</option><option>WhatsApp</option><option>Visit</option></select><label>Customer response</label><textarea id="rs" rows="2"></textarea><div class="g2"><div><label>Status</label><select id="st" onchange="lxt(this.value)">'+stOpts('Pending')+'</select></div><div><label>Next follow-up</label><input id="nx" type="date" value="'+plus(n+2)+'"></div></div>'+legend()+lftHtml(n+1)+'<div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveFu(\''+id+'\')">Save follow-up</button></div>')}
+function saveFu(id){var c=cust(id),pe=pendE(c),sv=g('st'),mn=Math.min.apply(null,pe.map(function(e){return(e.log||[]).length}));
+ if(sv==='Left'&&mn<1)return toast('Left needs at least 2 follow-ups. Record this one first with another status.');
+ pe.forEach(function(e){e.log=e.log||[];e.log.push({d:today(),type:g('ty'),rem:g('rs'),by:U.name});
+  if(sv==='Left'){e.lcount=e.log.length;e.lreason=g('lr')+(g('ln')?' - '+g('ln'):'')}else{e.lcount='';e.lreason=''}
+  e.status=sv;if(open_(e))e.cd='';else if(!e.cd)e.cd=today();e.next=open_(e)?g('nx'):''});
+ save();closeSheet();render();toast('Follow-up recorded');shareBox(fuMsg(c,pe),true)}
+function fuMsg(c,pe){var e=pe[0],lg=e.log||[],l=lg[lg.length-1]||{},st=e.status+(e.status==='Left'&&e.lreason?' ('+e.lreason+')':''),nd=pe.map(ic).filter(function(x,i,a){return x&&a.indexOf(x)===i});
+ return['Follow-up Update : '+c.name,'Contact No : '+c.mobile,'Place : '+(c.loc||''),'Interested In : '+nd.join('; '),'Follow-up Type : '+(l.type||''),'Customer Response : '+(l.rem||''),'Follow-ups Done : '+lg.length,'Status : '+st,'Next Follow-up : '+(e.status==='Pending'&&e.next?fd(e.next):''),'Attended by : '+U.name,'Notes : '+(c.notes||'')].join('\n')}
+function dstat(){var r=rng(V.per||'month'),own=U&&!isOwner(),L=U?mine():S.customers,R={vis:{t:0,s:{}},ok:{t:0,s:{}},lf:{t:0,s:{}},fu:{t:0,s:{}}};
+ var inR=function(d){return !!d&&d>=r[0]&&d<=r[1]};
+ var st=function(f){return S.users.filter(function(u){return u.role==='Staff'&&f(u)})[0]};
+ var add=function(k,u,c,e,d){var x=R[k],i=u?u.id:'_';x.t++;(x.s[i]=x.s[i]||[]).push({c:c,e:e,d:d})};
+ L.forEach(function(c){c.visits.forEach(function(v){if(inR(v.d)&&(!own||v.by===U.name))add('vis',st(function(u){return u.name===v.by}),c,null,v.d)});
+  var all=own?c.enq.filter(function(e){return e.aid===U.id}):(U?venq(c):c.enq),es=all.filter(function(e){return inR(e.d)});if(!es.length)return;
+  var pe=es.filter(open_),e0,k;
+  if(pe.length){e0=pe.slice().sort(function(a,b){return(a.next||'9')<(b.next||'9')?-1:1})[0];k='fu'}
+  else{var ok=es.filter(function(e){return e.status==='Success'});if(ok.length){e0=ok[ok.length-1];k='ok'}else{e0=es[es.length-1];k='lf'}}
+  add(k,st(function(u){return u.id===e0.aid}),c,e0,k==='fu'?lv(c):(e0.cd||e0.d))});
+ return R}
+function clearSheet(){sheet('<h3>Clear all customer data?</h3><p class="bad">All customers, visits, enquiries and follow-ups on this device will be deleted. This cannot be undone. Staff accounts stay.</p><label>Owner passcode</label><input id="cp" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button class="del" onclick="doClear()">Delete everything</button></div>')}
+function doClear(){ph(U.mobile,document.getElementById('cp').value).then(function(h){if(h!==U.hash)return toast('Wrong passcode');S.customers=[];save();closeSheet();go('home');toast('All customer data cleared')})}
+function shareLast(id){var c=cust(id),e=c.enq[c.enq.length-1];if(!e)return toast('Add an enquiry first');shareSheet(c,e,'New customer',false)}
+function toggleU(id){var u=S.users.filter(function(x){return x.id===id})[0];u.active=u.active===false;save();render()}
+function staffMgmt(){var h='<h2>Staff and users</h2>';S.users.forEach(function(u){var cs=S.customers.filter(function(c){return c.by===u.id}).length,en=0,od=0;S.customers.forEach(function(c){c.enq.forEach(function(e){if(e.aid===u.id){en++;if(e.next&&open_(e)&&e.next<today())od++}})});h+='<div class="card"><div class="row"><b>'+esc(u.name)+' <span class="tag">'+u.role+'</span></b><span class="'+(u.active===false?'bad':'ok')+'">'+(u.active===false?'Disabled':'Active')+'</span></div><div class="mut">'+esc(u.mobile||'')+' · '+cs+' customers · '+en+' enquiries · '+od+' overdue</div>'+(u.id!==U.id?'<div class="row" style="justify-content:flex-start;margin-top:6px"><button class="ghost sm" onclick="toggleU(\''+u.id+'\')">'+(u.active===false?'Enable':'Disable')+'</button><button class="ghost sm" onclick="pwSheet(\''+u.id+'\')">Reset passcode</button></div>':'')+'</div>'});return h}
+function vMore(){var cat={},st={};mine().forEach(function(c){venq(c).forEach(function(e){st[e.status]=(st[e.status]||0)+1;e.items.forEach(function(i){cat[i.cat]=(cat[i.cat]||0)+1})})});
+ var h='<h2>My account</h2><div class="card"><b>'+esc(U.name)+'</b> <span class="tag">'+U.role+'</span><div style="margin-top:8px"><button class="ghost sm" onclick="pwSheet(\''+U.id+'\')">Change passcode</button> <button class="ghost sm" onclick="profSheet()">Edit profile</button></div></div>';
+ if(isOwner())h+=staffMgmt()+daySum();
+ h+='<h2>Enquiries by status</h2><div class="card">'+tb(st)+'</div><h2>Enquiries by category</h2><div class="card">'+tb(cat)+'</div>';
+ if(isOwner())h+='<h2>Backup</h2><div class="card"><p class="mut" style="margin-top:0">Data is stored online and shared by all staff. Copy a backup now and then and keep it safe.</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="sm" onclick="backup()">Copy backup</button><button class="ghost sm" onclick="csv()">Copy customer list (CSV)</button><button class="ghost sm" onclick="restoreSheet()">Restore backup</button></div></div><h2>Clear data</h2><div class="card"><p class="mut" style="margin-top:0">Deletes all customers, visits and enquiries on this device. Staff accounts stay.</p><button class="del sm" onclick="clearSheet()">Clear all customer data</button></div>';
+ return h}
+function copy(t){var done=function(){toast('Copied')};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){showText(t)})}else showText(t)}
+function showText(t){sheet('<h3>Copy this text</h3><textarea id="tx" rows="10">'+esc(t)+'</textarea><button onclick="var e=document.getElementById(\'tx\');e.select();document.execCommand(\'copy\');toast(\'Copied\')">Select and copy</button> <button class="ghost" onclick="closeSheet()">Close</button>')}
+function backup(){copy(JSON.stringify(S))}
+function csv(){var r=['Name,Mobile,WhatsApp,Place,Type,Source,Visits,Enquiries'];S.customers.forEach(function(c){r.push([c.name,c.mobile,c.wa,c.loc,c.type,c.src,c.visits.length,c.enq.length].map(function(x){return'"'+String(x==null?'':x).replace(/"/g,'""')+'"'}).join(','))});copy(r.join('\n'))}
+function restoreSheet(){sheet('<h3>Restore backup</h3><p class="bad">This replaces all data in this browser.</p><textarea id="rb" rows="6" placeholder="Paste backup text here"></textarea><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button class="del" onclick="doRestore()">Replace data</button></div>')}
+function doRestore(){try{var d=JSON.parse(g('rb'));if(!d||!Array.isArray(d.customers))throw 0;S=d;if(!S.users)S.users=[];save();closeSheet();logout();toast('Backup restored. Check in again.')}catch(e){toast('That is not a valid backup')}}
+document.getElementById('sheet').addEventListener('click',function(e){if(e.target.id==='sheet'&&!LOCK)closeSheet()});
+/* ===== ONLINE (Supabase) LAYER: overrides the local versions above ===== */
+var sb=null,SNAP={},CFG=window.KEFI_CONFIG||{};
+function mail(m){return m+'@kefi-crm.example.com'}
+function okPc(p){return /^\d{6,8}$/.test(p)}
+async function reauth(p){var r=await sb.auth.signInWithPassword({email:mail(U.mobile),password:p});return !r.error}
+async function pubLoad(){var r=await sb.rpc('public_data');if(r.error){toast('Cannot reach the server');return}var d=r.data;S.users=d.users||[];S.customers=(d.customers||[]).map(function(c){return{id:c.id,name:'',mobile:'',created:c.created,visits:c.visits||[],enq:(c.enq||[]).map(function(e){e.items=[];e.log=[];return e})}})}
+async function fullLoad(){var a=await sb.from('profiles').select('*'),b=await sb.from('customers').select('data');if(a.error||b.error){toast('Could not load data. Check internet.');return false}S.users=a.data;S.customers=b.data.map(function(r){return r.data});SNAP={};S.customers.forEach(function(c){SNAP[c.id]=JSON.stringify(c)});return true}
+async function setUser(id){var p=await sb.from('profiles').select('*').eq('id',id).single();if(p.error||!p.data||!p.data.active){await sb.auth.signOut();U=null;return false}U=p.data;await fullLoad();return true}
+async function sync(){save.p=false;if(!U)return;var cur={},up=[],del=[];S.customers.forEach(function(c){cur[c.id]=JSON.stringify(c);if(SNAP[c.id]!==cur[c.id])up.push({id:c.id,mobile:c.mobile,created_by:c.by||U.id,data:c,updated_at:new Date().toISOString()})});
+ Object.keys(SNAP).forEach(function(id){if(!(id in cur))del.push(id)});
+ if(up.length){var r=await sb.from('customers').upsert(up);if(r.error){toast(r.error.code==='23505'?'This mobile number is already registered by someone else. Ask the owner.':'Could not save: '+r.error.message);await fullLoad();render();return}}
+ if(del.length){var r2=await sb.from('customers').delete().in('id',del);if(r2.error){toast('Could not delete: '+r2.error.message);await fullLoad();render();return}}
+ SNAP=cur}
+function save(){clearTimeout(save.t);save.p=true;save.t=setTimeout(sync,200)}
+async function refresh(){if(!sb||save.p||document.getElementById('sheet').className==='show')return;if(U)await fullLoad();else await pubLoad();render()}
+async function boot(){if(!CFG.url||!CFG.key||CFG.url.indexOf('YOUR_')===0){document.getElementById('app').innerHTML='<div class="card"><h3>Setup needed</h3><p class="mut">Open config.js and paste your Supabase Project URL and anon key.</p></div>';return}
+ sb=supabase.createClient(CFG.url,CFG.key);
+ var s=(await sb.auth.getSession()).data.session;if(s)await setUser(s.user.id);
+ if(!U)await pubLoad();render();
+ setInterval(refresh,60000);window.addEventListener('focus',refresh);
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})}
+async function logout(){if(sb)await sb.auth.signOut();U=null;await pubLoad();go('home')}
+function loginSheet(){sheet('<h3>Check In</h3><label>Mobile number</label><input id="lm" type="tel" inputmode="numeric" autocomplete="off"><label>Passcode</label><input id="pc" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="doLogin()">Check In</button></div>')}
+async function doLogin(){var m=norm(g('lm')),p=document.getElementById('pc').value;if(m.length!==10||!p)return toast('Enter mobile number and passcode');
+ var r=await sb.auth.signInWithPassword({email:mail(m),password:p});if(r.error)return toast('Wrong mobile number or passcode');
+ var ok=await setUser(r.data.user.id);if(!ok)return toast('Your account is waiting for owner approval');closeSheet();go('home')}
+function regSheet(){var first=!S.users.length;sheet('<h3>Register</h3>'+(first?'<p class="mut">The first user becomes the Owner (admin).</p>':'<p class="mut">The Owner must approve your account before you can check in.</p>')+'<label>Name</label><input id="rn"><label>Mobile number</label><input id="rm" type="tel" inputmode="numeric" autocomplete="off"><label>Passcode (6 to 8 digits)</label><input id="rp" type="password" inputmode="numeric" autocomplete="off">'+(first?'':'<label>Register as</label><select id="rr"><option>Staff</option><option>Owner</option></select>')+'<div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="doReg()">Register</button></div>')}
+async function doReg(){var n=g('rn'),m=norm(g('rm')),p=document.getElementById('rp').value,r=g('rr')||'Staff';
+ if(!n)return toast('Enter your name');if(m.length!==10)return toast('Enter a valid 10 digit mobile number');if(!okPc(p))return toast('Passcode must be 6 to 8 digits');
+ var x=await sb.auth.signUp({email:mail(m),password:p,options:{data:{name:n,mobile:m,role_req:r}}});
+ if(x.error)return toast(/registered|exists/i.test(x.error.message)?'This mobile number is already registered':x.error.message);
+ if(!x.data.session)return toast('Turn off Confirm email in Supabase (see README)');
+ var ok=await setUser(x.data.user.id);
+ if(ok){closeSheet();go('home');toast('Registered as '+U.role)}else{await sb.auth.signOut();U=null;await pubLoad();closeSheet();sheet('<h3>Registered</h3><p>Your account is waiting for the Owner to approve it. Check in after approval.</p><button onclick="closeSheet()">OK</button>')}}
+function profSheet(){sheet('<h3>My profile</h3><label>Name</label><input id="pn" value="'+esc(U.name)+'"><div class="mut">Mobile: '+esc(U.mobile)+'</div><label>New passcode, 6 to 8 digits (leave empty to keep)</label><input id="np" type="password" inputmode="numeric" autocomplete="off"><label>Current passcode (required to save)</label><input id="op" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="saveProf()">Save</button></div>')}
+async function saveProf(){var n=g('pn'),np=document.getElementById('np').value;if(!n)return toast('Enter your name');if(np&&!okPc(np))return toast('Passcode must be 6 to 8 digits');
+ if(!await reauth(document.getElementById('op').value))return toast('Current passcode is wrong');
+ if(np){var u=await sb.auth.updateUser({password:np});if(u.error)return toast(u.error.message)}
+ var r=await sb.from('profiles').update({name:n}).eq('id',U.id);if(r.error)return toast(r.error.message);U.name=n;await fullLoad();closeSheet();render();toast('Profile updated')}
+function pwSheet(id){if(id===U.id)return profSheet();sheet('<h3>Reset passcode</h3><label>New passcode (6 to 8 digits)</label><input id="np" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="setPw(\''+id+'\')">Save</button></div>')}
+async function setPw(id){var np=document.getElementById('np').value;if(!okPc(np))return toast('Passcode must be 6 to 8 digits');var r=await sb.rpc('owner_set_passcode',{uid:id,pass:np});if(r.error)return toast(r.error.message);closeSheet();toast('Passcode updated')}
+async function toggleU(id){var u=S.users.filter(function(x){return x.id===id})[0];var r=await sb.from('profiles').update({active:!u.active}).eq('id',id);if(r.error)toast(r.error.message);await fullLoad();render()}
+async function makeOwner(id){var r=await sb.from('profiles').update({role:'Owner',role_req:null,active:true}).eq('id',id);if(r.error)toast(r.error.message);await fullLoad();render()}
+function staffMgmt(){var h='<h2>Staff and users</h2>';S.users.forEach(function(u){var cs=S.customers.filter(function(c){return c.by===u.id}).length,en=0,od=0;S.customers.forEach(function(c){c.enq.forEach(function(e){if(e.aid===u.id){en++;if(e.next&&open_(e)&&e.next<today())od++}})});
+ var pend=!u.active,rq=u.role==='Staff'&&u.role_req==='Owner';
+ h+='<div class="card"><div class="row"><b>'+esc(u.name)+' <span class="tag">'+u.role+'</span></b><span class="'+(pend?'bad':'ok')+'">'+(pend?'Waiting / disabled':'Active')+'</span></div><div class="mut">'+esc(u.mobile||'')+' \u00b7 '+cs+' customers \u00b7 '+en+' enquiries \u00b7 '+od+' overdue</div>'+(rq?'<div class="warn">Asked to be Owner</div>':'')+(u.id!==U.id?'<div class="row" style="justify-content:flex-start;margin-top:6px;flex-wrap:wrap"><button class="sm" onclick="toggleU(\''+u.id+'\')">'+(pend?'Approve / Enable':'Disable')+'</button>'+(rq?'<button class="ghost sm" onclick="makeOwner(\''+u.id+'\')">Approve as Owner</button>':'')+'<button class="ghost sm" onclick="pwSheet(\''+u.id+'\')">Reset passcode</button></div>':'')+'</div>'});return h}
+function backup(){copy(JSON.stringify({customers:S.customers}))}
+function restoreSheet(){sheet('<h3>Restore backup</h3><p class="mut">Customers from the backup are added. Existing mobile numbers are updated. All restored customers are assigned to you.</p><textarea id="rb" rows="6" placeholder="Paste backup text here"></textarea><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button onclick="doRestore()">Restore</button></div>')}
+async function doRestore(){var d;try{d=JSON.parse(g('rb'));if(!d||!Array.isArray(d.customers))throw 0}catch(e){return toast('That is not a valid backup')}
+ var rows=[],seen={};d.customers.forEach(function(c){var m=norm(c.mobile);if(m.length!==10||seen[m])return;seen[m]=1;c.mobile=m;c.id=c.id||uid();c.by=U.id;c.visits=c.visits||[];c.enq=c.enq||[];c.enq.forEach(function(e){e.aid=U.id});rows.push({id:c.id,mobile:m,created_by:U.id,data:c})});
+ var r=await sb.from('customers').upsert(rows,{onConflict:'mobile'});if(r.error)return toast(r.error.message);await fullLoad();closeSheet();go('home');toast(rows.length+' customers restored')}
+function clearSheet(){sheet('<h3>Clear all customer data?</h3><p class="bad">All customers, visits, enquiries and follow-ups for EVERYONE will be deleted. This cannot be undone. Staff accounts stay.</p><label>Owner passcode</label><input id="cp" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="ghost" onclick="closeSheet()">Cancel</button><button class="del" onclick="doClear()">Delete everything</button></div>')}
+async function doClear(){if(!await reauth(document.getElementById('cp').value))return toast('Wrong passcode');var r=await sb.from('customers').delete().neq('id','');if(r.error)return toast(r.error.message);S.customers=[];SNAP={};closeSheet();go('home');toast('All customer data cleared')}
+render();boot();
+</script>
+</body>
+</html>
